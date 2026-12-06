@@ -88,9 +88,35 @@ dev = [
 [tool.ruff]
 target-version = "py314"
 line-length = 88
-# Vendored third-party skill (soy-rafa/claude-mcp-sentinel, MIT). Not held to this
-# repo's lint/format rules; kept verbatim so it stays in sync with upstream.
-extend-exclude = [".agents/skills/mcp-sentinel"]
+# Vendored third-party skills, not held to this repo's lint/format rules; kept
+# verbatim so they stay in sync with upstream:
+# - soy-rafa/claude-mcp-sentinel (MIT)
+# - nexscope-ai/eCommerce-Skills (MIT): the skill folders that ship Python scripts
+extend-exclude = [
+    ".agents/skills/mcp-sentinel",
+    ".claude/skills/amazon-review-checker",
+    ".claude/skills/brand-monitoring",
+    ".claude/skills/brand-protection-amazon",
+    ".claude/skills/brand-protection-ebay",
+    ".claude/skills/brand-protection-shopify",
+    ".claude/skills/brand-protection-tiktok",
+    ".claude/skills/brand-protection-walmart",
+    ".claude/skills/ebay-review-checker",
+    ".claude/skills/etsy-seo",
+    ".claude/skills/product-differentiation-amazon",
+    ".claude/skills/product-differentiation-ebay",
+    ".claude/skills/product-differentiation-shopify",
+    ".claude/skills/product-differentiation-tiktok",
+    ".claude/skills/profit-margin-calculator-amazon",
+    ".claude/skills/profit-margin-calculator-shopify",
+    ".claude/skills/profit-margin-calculator-tiktok",
+    ".claude/skills/profit-margin-calculator-walmart",
+    ".claude/skills/supply-chain-optimization-amazon",
+    ".claude/skills/supply-chain-optimization-shopify",
+    ".claude/skills/supply-chain-optimization-tiktok",
+    ".claude/skills/supply-chain-optimization-walmart",
+    ".claude/skills/walmart-review-checker",
+]
 
 [tool.ruff.lint]
 select = [
@@ -148,9 +174,33 @@ markers = [
 ]
 
 [tool.ty.src]
-# Vendored third-party skill (soy-rafa/claude-mcp-sentinel, MIT); not type-checked
-# against this repo's standards. See the matching ruff extend-exclude above.
-exclude = [".agents/skills/mcp-sentinel"]
+# Vendored third-party skills; not type-checked against this repo's standards.
+# Keep in sync with the matching ruff extend-exclude above.
+exclude = [
+    ".agents/skills/mcp-sentinel",
+    ".claude/skills/amazon-review-checker",
+    ".claude/skills/brand-monitoring",
+    ".claude/skills/brand-protection-amazon",
+    ".claude/skills/brand-protection-ebay",
+    ".claude/skills/brand-protection-shopify",
+    ".claude/skills/brand-protection-tiktok",
+    ".claude/skills/brand-protection-walmart",
+    ".claude/skills/ebay-review-checker",
+    ".claude/skills/etsy-seo",
+    ".claude/skills/product-differentiation-amazon",
+    ".claude/skills/product-differentiation-ebay",
+    ".claude/skills/product-differentiation-shopify",
+    ".claude/skills/product-differentiation-tiktok",
+    ".claude/skills/profit-margin-calculator-amazon",
+    ".claude/skills/profit-margin-calculator-shopify",
+    ".claude/skills/profit-margin-calculator-tiktok",
+    ".claude/skills/profit-margin-calculator-walmart",
+    ".claude/skills/supply-chain-optimization-amazon",
+    ".claude/skills/supply-chain-optimization-shopify",
+    ".claude/skills/supply-chain-optimization-tiktok",
+    ".claude/skills/supply-chain-optimization-walmart",
+    ".claude/skills/walmart-review-checker",
+]
 
 [tool.ty.environment]
 python-version = "3.14"
