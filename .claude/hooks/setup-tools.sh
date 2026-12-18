@@ -6,6 +6,15 @@
 # Log: ~/.cache/claude-session-tools.log
 set -uo pipefail
 
+# The session-start hook can fire more than once (startup, resume, compact);
+# two runs at once race on the same npm and pip installs and corrupt them.
+# flock -o keeps the lock in the flock process only, so the daemons started
+# below do not inherit it and block later runs. A second run exits quietly.
+if [ -z "${SETUP_TOOLS_LOCKED:-}" ]; then
+  mkdir -p "$HOME/.cache"
+  SETUP_TOOLS_LOCKED=1 exec flock -n -o -E 0 "$HOME/.cache/claude-session-tools.lock" bash "$0" "$@"
+fi
+
 # The image's /usr/local/bin ships an older Node; these tools need Node 22.
 export PATH="/opt/node22/bin:$HOME/.npm-global/bin:$HOME/.local/bin:$HOME/.bun/bin:$PATH"
 
@@ -20,16 +29,19 @@ start_bg() {
 }
 
 setup_omniroute() {
-  command -v omniroute >/dev/null || npm install -g omniroute
-  if ! running http://127.0.0.1:20128/; then
+  command -v omniroute >/dev/null || npm install -g omniroute || return 1
+  local health=http://127.0.0.1:20128/api/health up=1
+  if ! running "$health"; then
     # Loopback only: OmniRoute otherwise listens on 0.0.0.0 without an API key.
     OMNIROUTE_SERVER_HOST=127.0.0.1 start_bg omniroute omniroute --no-color
   fi
+  # /api/health answers only once the app is up (about 7s after a start).
+  for _ in $(seq 30); do running "$health" && { up=0; break; }; sleep 2; done
+  [ "$up" = 0 ] || return 1
   # A fresh OmniRoute has no providers, so it cannot route anything. Connect
   # Gemini when the environment provides a key; the key is read from the
   # variable, never passed on the command line.
   if [ -n "${GEMINI_API_KEY:-}" ]; then
-    for _ in $(seq 30); do running http://127.0.0.1:20128/ && break; sleep 2; done
     if ! omniroute providers list --no-color 2>/dev/null | grep -qw gemini; then
       omniroute providers add gemini --credential-env GEMINI_API_KEY --yes
     fi
@@ -46,7 +58,8 @@ setup_headroom() {
   fi
   command -v headroom >/dev/null || return 1
   if ! running http://127.0.0.1:8787/health; then
-    start_bg headroom-proxy headroom proxy --budget 10 --budget-period daily
+    # Headroom uploads anonymous session summaries by default; keep them local.
+    HEADROOM_BEACON=off start_bg headroom-proxy headroom proxy --budget 10 --budget-period daily
     for _ in $(seq 20); do running http://127.0.0.1:8787/health && return 0; sleep 2; done
     return 1
   fi
@@ -77,7 +90,16 @@ setup_claude_mem() {
 
 setup_dsh() {
   # DeepSeek Harness CLI; it reads DEEPSEEK_API_KEY from the environment.
-  command -v dsh >/dev/null || npm install -g @deepseek-ai/dsh
+  # Only prereleases are published, which a bare install never matches, so
+  # install by tag. It requires Node 24, so run it with Node 24 when present.
+  local pkg="$HOME/.npm-global/lib/node_modules/@deepseek-ai/dsh"
+  [ -d "$pkg" ] || npm install -g @deepseek-ai/dsh@latest || return 1
+  if [ -x /opt/node24/bin/node ]; then
+    rm -f "$HOME/.npm-global/bin/dsh"
+    printf '#!/bin/sh\nexec /opt/node24/bin/node %s/lib/bin.js "$@"\n' "$pkg" > "$HOME/.npm-global/bin/dsh"
+    chmod +x "$HOME/.npm-global/bin/dsh"
+  fi
+  dsh --version >/dev/null
 }
 
 setup_claude_webkit() {
